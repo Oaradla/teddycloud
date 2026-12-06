@@ -3101,7 +3101,13 @@ error_t handleApiFileDelete(HttpConnection *connection, const char_t *uri, const
 
     osSnprintf(message, sizeof(message), "OK");
 
-    error_t err = fsDeleteFile(pathAbsolute);
+    /* a folder goes with everything in it, never the root folder itself */
+    bool_t isDir = fsDirExists(pathAbsolute);
+    char *rootCanonical = strdup(rootPath);
+    sanitizePath(rootCanonical, false);
+    bool_t isRoot = !osStrcmp(rootCanonical, pathAbsolute) || path[strspn(path, "/\\.")] == '\0';
+    osFreeMem(rootCanonical);
+    error_t err = isRoot ? ERROR_ACCESS_DENIED : isDir ? fsRemoveTree(pathAbsolute) : fsDeleteFile(pathAbsolute);
 
     if (err != NO_ERROR)
     {
