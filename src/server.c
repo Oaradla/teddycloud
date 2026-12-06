@@ -278,6 +278,8 @@ error_t handleCacheDownload(HttpConnection *connection, const char_t *uri, const
         return httpSendRedirectResponse(connection, 301, entry->original_url);
     }
 
+    /* a cached picture does not change, the browser keeps it instead of loading it on every visit */
+    connection->response.maxAge = 7 * 24 * 3600;
     error_t err = httpExtSendResponseUnsafe(connection, uri, entry->file_path);
     return err;
 }
@@ -646,6 +648,12 @@ error_t httpServerRequestCallback(HttpConnection *connection, const char_t *uri,
                 {
                     osFreeMem(tc_file);
                 }
+            }
+
+            /* custom pictures may be replaced under the same name, so the browser keeps them for a while only */
+            if (!strncmp(uri, "/custom_img/", 12))
+            {
+                connection->response.maxAge = 3600;
             }
 
             char_t *newUri = custom_asprintf("%s%s", client_ctx->settings->core.wwwdir, uri);
